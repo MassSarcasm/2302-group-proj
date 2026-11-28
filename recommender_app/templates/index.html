@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NC Housing Recommender</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%2314488c%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>NC Housing Recommender</h1>
+    <p class="sub">Find North Carolina neighborhoods that fit your budget and the things you care about.</p>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="find" role="tab">Find places</button>
+    <button class="tab" data-tab="similar" role="tab">More like this</button>
+    <button class="tab" data-tab="about" role="tab">How it works</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ FIND ============ -->
+  <section id="tab-find" class="layout">
+    <aside class="panel" id="controls">
+      <div class="block">
+        <div class="label-row"><span class="h">Start from a profile</span></div>
+        <div id="personas" class="chips"></div>
+      </div>
+
+      <div class="block">
+        <div class="h">Must-haves</div>
+        <label class="field">
+          <span>Monthly housing budget <b id="budget-out"></b></span>
+          <input type="range" id="budget" min="600" max="3500" step="50" value="1400">
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="safe_mode">
+          <span><b>Safe mode</b> — check the budget against the high end of the cost estimate, not the middle</span>
+        </label>
+        <div class="two">
+          <label class="field"><span>Near</span><select id="city"></select></label>
+          <label class="field"><span>Within <b id="dist-out"></b></span>
+            <input type="range" id="max_distance_km" min="5" max="400" step="5" value="50"></label>
+        </div>
+        <div class="field"><span>Setting</span>
+          <div id="settings" class="checks"></div></div>
+        <div class="two">
+          <label class="field"><span>Schools at least</span>
+            <select id="min_school_grade"><option value="">Any grade</option></select></label>
+          <label class="field"><span>Beach within</span>
+            <select id="max_beach_km">
+              <option value="">Any distance</option><option>15</option><option>30</option>
+              <option>60</option><option>100</option>
+            </select></label>
+        </div>
+        <label class="field"><span>Neighborhood type</span>
+          <select id="neighborhood_type"><option value="">Any type</option></select></label>
+      </div>
+
+      <div class="block">
+        <div class="label-row"><span class="h">What matters to you</span>
+          <button class="link" id="clear-weights">Clear all</button></div>
+        <p class="hint">0 = don't care, 5 = very important.</p>
+        <div id="weights"></div>
+        <div class="weight budget-w">
+          <span>Money left over each month</span>
+          <input type="range" id="budget_weight" min="0" max="5" step="1" value="3">
+          <output id="bw-out">3</output>
+        </div>
+      </div>
+    </aside>
+
+    <div class="results">
+      <div id="status" class="status"></div>
+      <div class="map-card">
+        <svg id="map" viewBox="0 0 800 330" role="img" aria-label="Map of North Carolina with recommended places"></svg>
+        <div class="legend">
+          <span><i class="dot lg-pick"></i>Top picks (numbered)</span>
+          <span><i class="dot lg-pool"></i>Other places that pass your must-haves</span>
+          <span><i class="dot lg-city"></i>Your city and search radius</span>
+          <button class="link" id="map-zoom">Show all of NC</button>
+        </div>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+      <details class="funnel">
+        <summary>Why so many / so few? See how each must-have narrowed it down</summary>
+        <table id="funnel"></table>
+      </details>
+      <ol id="picks" class="picks"></ol>
+    </div>
+  </section>
+
+  <!-- ============ SIMILAR ============ -->
+  <section id="tab-similar" class="single" hidden>
+    <div class="panel inline">
+      <p>Love a neighborhood but can't afford it? Enter its ZIP code. The app finds cheaper NC places with the most similar mix of amenities, schools, transit and setting.</p>
+      <div class="row">
+        <label class="field"><span>ZIP you like</span>
+          <input id="sim-zip" list="zip-list" value="27701" inputmode="numeric" maxlength="5"></label>
+        <datalist id="zip-list"></datalist>
+        <label class="field"><span>Budget <b id="sim-budget-out"></b></span>
+          <input type="range" id="sim-budget" min="600" max="3500" step="50" value="1300"></label>
+        <label class="toggle compact"><input type="checkbox" id="sim-safe"><span>Safe mode</span></label>
+        <button id="sim-go" class="primary">Find similar places</button>
+      </div>
+    </div>
+    <div id="sim-out"></div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="tab-about" class="single prose" hidden>
+    <h2>How the recommendations are made</h2>
+    <p>This app runs the recommender from <code>Recommender3.ipynb</code> on the project's processed data, covering <span id="about-n"></span>.</p>
+    <h3>1. Cost comes from our regression model</h3>
+    <p>Each place's monthly housing cost is the prediction from the project's multiple linear regression (<code>nc_housing_main.ipynb</code>). That model uses log cost on income, walkability, amenities, renter share, airport distance and other features. It has a cross-validated R² of 0.75 and a typical error of about $212/month. Every estimate comes with a 90% range. <b>Safe mode</b> compares your budget to the top of that range, so a place that "just fits" isn't really a gamble.</p>
+    <h3>2. Must-haves remove places</h3>
+    <p>Budget, distance to your city, setting (urban / suburban / rural, from USDA RUCA codes), minimum school grade, beach distance and neighborhood type are all hard filters. A place that fails any one of them is removed.</p>
+    <h3>3. Your priorities rank what's left</h3>
+    <p>Every feature is converted to a <b>statewide NC percentile</b>. For example, "better than 90% of NC" on restaurants means more restaurants within 5 km than 90% of NC places. The score (0–100) is a weighted average of those percentiles, using your 0–5 weights, plus a term for how much money is left over. The three biggest contributors become each pick's reasons. Only the best-scoring ZIP area of each census tract is shown.</p>
+    <h3>4. "More like this" and neighborhood types</h3>
+    <p>"More like this" is a cosine nearest-neighbour search over the 17 standardized features. The neighborhood types are the six KMeans clusters from the notebook.</p>
+    <h3>Keep in mind</h3>
+    <ul>
+      <li>Costs are tract-level medians of what residents currently pay (rent and owner costs). They are not listings or quotes.</li>
+      <li>Distances are straight-line, not driving distances.</li>
+      <li>Amenity counts come from OpenStreetMap, so they partly reflect how well an area has been mapped.</li>
+      <li>The data sources cover different years (ACS 2020–24, Zillow, EPA 2021, OSM 2026).</li>
+    </ul>
+  </section>
+</main>
+
+<footer>DTSC 2302 group project · Stephen Dillon, Josiah Bradshaw, Kyle Hampton, Allison Haynes</footer>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
