@@ -23,7 +23,18 @@
 <main>
   <!-- ============ FIND ============ -->
   <section id="tab-find" class="layout">
-    <aside class="panel" id="controls">
+    <!-- Phones: a sticky bar summarizes the search; the settings open full screen -->
+    <div class="mobile-bar">
+      <div class="mb-summary" id="mobile-summary" aria-live="polite"></div>
+      <button type="button" id="open-filters" class="primary" aria-expanded="false" aria-controls="controls">Edit search</button>
+    </div>
+    <aside class="panel" id="controls" aria-label="Search settings">
+      <div class="drawer-head">
+        <b>Search settings</b>
+        <button type="button" id="close-filters-x" class="icon-btn" aria-label="Close search settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
       <div class="block">
         <div class="label-row"><span class="h">Start from a profile</span></div>
         <div id="personas" class="chips"></div>
@@ -69,6 +80,9 @@
           <input type="range" id="budget_weight" min="0" max="5" step="1" value="3">
           <output id="bw-out">3</output>
         </div>
+      </div>
+      <div class="drawer-foot">
+        <button type="button" id="close-filters" class="primary">Show results</button>
       </div>
     </aside>
 

@@ -25,13 +25,13 @@ The project's `data/` folder is git-ignored, so the app ships its data as one SQ
 | `counties` | NC county outlines for the map |
 | `build_info` | When the database was built and from which files |
 
-`render.yaml` at the **repo root** describes the service: a free Python web service with `rootDir: recommender_app`, started with gunicorn (1 worker, 4 threads), Python 3.13, and a `/healthz` health check. It uses about 190 MB of memory, well inside the free plan's 512 MB.
+`render.yaml` at the **repo root** describes the service: a Python web service on Render's Starter plan (the cheapest paid plan) with `rootDir: recommender_app`, started with gunicorn (1 worker, 4 threads), Python 3.13, and a `/healthz` health check. It uses about 190 MB of memory, well inside the plan's 512 MB.
 
 1. Commit and push `render.yaml` and the `recommender_app/` folder, including `app_data/recommender.db`, to GitHub.
 2. In Render: **New > Blueprint**, connect the GitHub repo, and apply. Render builds with `pip install -r requirements.txt` and starts the service.
 3. Open the `onrender.com` URL Render gives you.
 
-On the free plan the service sleeps after 15 minutes without traffic, so the first visit after that takes up to about a minute to wake up.
+The Starter plan stays awake. On the free plan the service would sleep after 15 minutes without traffic and take up to a minute to wake.
 
 **After re-running the notebooks**, rebuild the database and commit it again:
 

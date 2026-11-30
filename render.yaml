@@ -5,10 +5,10 @@ services:
   - type: web
     name: nc-housing-recommender
     runtime: python
-    plan: free
+    plan: starter                       # cheapest paid plan: 0.5 CPU, 512 MB, never sleeps
     rootDir: recommender_app            # build and run from the app folder
     buildCommand: pip install -r requirements.txt
-    # One worker keeps memory well inside the free plan's 512 MB; threads handle
+    # One worker keeps memory well inside the plan's 512 MB; threads handle
     # concurrent requests. The data loads once at start-up (~10 s).
     startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
     healthCheckPath: /healthz
