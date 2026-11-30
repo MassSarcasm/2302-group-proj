@@ -1,0 +1,17 @@
+# Render Blueprint for the NC Housing Recommender web app.
+# This file must stay at the root of the repository. In Render: New > Blueprint,
+# pick this repo, and Render creates the service below.
+services:
+  - type: web
+    name: nc-housing-recommender
+    runtime: python
+    plan: free
+    rootDir: recommender_app            # build and run from the app folder
+    buildCommand: pip install -r requirements.txt
+    # One worker keeps memory well inside the free plan's 512 MB; threads handle
+    # concurrent requests. The data loads once at start-up (~10 s).
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"

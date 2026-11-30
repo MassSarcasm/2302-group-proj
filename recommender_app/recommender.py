@@ -18,6 +18,9 @@ Everything is computed once when the app starts.
 
 from __future__ import annotations
 
+import json
+import sqlite3
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -152,10 +155,48 @@ class UserProfile:
         return {d: float(w) for d, w in self.weights.items() if w > 0}
 
 
+# The app ships a SQLite database (app_data/recommender.db) holding exactly the
+# columns below, built by build_data.py from data/processed/. The project's data/
+# folder is not in git, so a deployed copy (e.g. on Render) runs from the database.
+DB_FILE = Path(__file__).resolve().parent / "app_data" / "recommender.db"
+BUNDLE_COLUMNS = list(dict.fromkeys(
+    ["area_id", "GEOID", "zip", "zillow_City", "place_label", "county_name", "setting_type",
+     "predicted_monthly_housing_cost", "predicted_cost_low_90", "predicted_cost_high_90",
+     "acs_median_monthly_housing_cost", "acs_median_hh_income",
+     "tract_internal_lat", "tract_internal_lon",
+     "avg_grade_points_nearest_3_schools", "nearest_beach_access_km", "epa_NatWalkInd",
+     "osm_food_and_nightlife_within_5km", "osm_outdoor_recreation_within_5km",
+     "nearest_hospital_km", "nearest_passenger_rail_km"]
+    + list(CITY_COLUMNS.values())
+    + [col for col, _sign, _label in FEATURE_SPEC.values()]
+))
+
+
+def load_places_from_db(db_file: Path) -> pd.DataFrame:
+    """Read the places table; SQLite REAL is 8-byte IEEE, so floats come back exactly."""
+    with closing(sqlite3.connect(f"file:{db_file}?mode=ro", uri=True)) as con:
+        places = pd.read_sql_query("SELECT * FROM places ORDER BY row_order", con)
+    return places[BUNDLE_COLUMNS]
+
+
+def load_counties_from_db(db_file: Path) -> list:
+    with closing(sqlite3.connect(f"file:{db_file}?mode=ro", uri=True)) as con:
+        rows = con.execute("SELECT name, rings FROM counties ORDER BY name").fetchall()
+    return [{"name": name, "rings": json.loads(rings)} for name, rings in rows]
+
+
 class Recommender:
-    def __init__(self, project_dir: Path):
-        processed = project_dir / "data" / "processed"
-        self.places = self._load(processed)
+    def __init__(self, project_dir: Path | None = None, prefer_db: bool = True):
+        """Load the places table: from the SQLite database when present
+        (deployments), else from the project's data/processed/ files."""
+        if prefer_db and DB_FILE.exists():
+            self.places = load_places_from_db(DB_FILE)
+            self.source = f"SQLite {DB_FILE.name}"
+        else:
+            if project_dir is None:
+                raise FileNotFoundError(f"No data: {DB_FILE} is missing and no project folder was given.")
+            self.places = self._load(project_dir / "data" / "processed")
+            self.source = "data/processed"
         self.percentiles = self._fit_percentiles(self.places)
         self.similarity = self._similarity_space(self.places)
         self.neighbors = NearestNeighbors(metric="cosine").fit(self.similarity)

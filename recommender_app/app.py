@@ -1,12 +1,16 @@
 """
 NC Housing Recommender - Flask app.
 
-From the project root (the folder that contains data/):
+Locally, from the project root:
 
     pip install -r recommender_app/requirements.txt
     python recommender_app/app.py
 
 then open http://127.0.0.1:5000 in a browser.
+
+In production (Render) it runs under gunicorn: see render.yaml at the repo root.
+The app reads the SQLite database app_data/recommender.db (built by
+build_data.py); without it, it falls back to the project's data/processed/ files.
 """
 
 import os
@@ -16,18 +20,22 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 
 from geo import nc_county_outlines
-from recommender import (CITY_COLUMNS, DIMENSIONS, FEATURE_SPEC, GRADE_POINTS, PERSONAS,
-                         SETTINGS, Recommender, UserProfile, city_name)
+from recommender import (CITY_COLUMNS, DB_FILE, DIMENSIONS, FEATURE_SPEC, GRADE_POINTS,
+                         PERSONAS, SETTINGS, Recommender, UserProfile, city_name,
+                         load_counties_from_db)
 
 APP_DIR = Path(__file__).resolve().parent
 # The project root is the folder above this one; override with NC_PROJECT_DIR if needed.
 PROJECT_DIR = Path(os.environ.get("NC_PROJECT_DIR", APP_DIR.parent))
 
-print("Loading project data and preparing the recommender ...")
+print("Loading data and preparing the recommender ...", flush=True)
 engine = Recommender(PROJECT_DIR)
-counties = nc_county_outlines(PROJECT_DIR / "data" / "cb_2024_us_county_500k.zip")
-print(f"Ready: {len(engine.places):,} NC zones, {engine.places['GEOID'].nunique():,} tracts, "
-      f"{len(counties)} county outlines.")
+if DB_FILE.exists():
+    counties = load_counties_from_db(DB_FILE)
+else:
+    counties = nc_county_outlines(PROJECT_DIR / "data" / "cb_2024_us_county_500k.zip")
+print(f"Ready ({engine.source}): {len(engine.places):,} NC zones, "
+      f"{engine.places['GEOID'].nunique():,} tracts, {len(counties)} county outlines.", flush=True)
 
 app = Flask(__name__)
 app.json.sort_keys = False   # keep personas and facts in the order they are defined
@@ -43,6 +51,13 @@ DIMENSION_GROUPS = [
 @app.get("/")
 def index():
     return render_template("index.html")
+
+
+@app.get("/healthz")
+def healthz():
+    # Render's health check: the data is loaded once at start-up, so being able
+    # to answer means the recommender is ready.
+    return {"status": "ok", "zones": int(len(engine.places))}
 
 
 @app.get("/api/meta")
@@ -113,4 +128,4 @@ def similar():
 
 
 if __name__ == "__main__":
-    app.run(debug=False, port=5000)
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=False)
