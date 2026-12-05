@@ -86,6 +86,10 @@ async function init() {
   $("#sim-budget").addEventListener("input", syncOutputs);
   $("#sim-go").onclick = runSimilar;
   $("#map-zoom").onclick = () => { zoomed = !zoomed; drawResults(lastResult); };
+  $("#open-filters").onclick = () => setDrawer(true);
+  $("#close-filters").onclick = () => setDrawer(false);
+  $("#close-filters-x").onclick = () => setDrawer(false);
+  $("#controls").addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
   $("#sim-zip").addEventListener("keydown", (e) => e.key === "Enter" && runSimilar());
 
   applyPersona(Object.keys(META.personas)[0]);
@@ -93,6 +97,32 @@ async function init() {
 }
 
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ---------- phone layout: search settings open full screen ----------
+const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
+
+function setDrawer(open) {
+  document.body.classList.toggle("drawer-open", open);
+  $("#open-filters").setAttribute("aria-expanded", String(open));
+  if (open) {
+    $("#controls").scrollTop = 0;
+    $("#close-filters-x").focus();
+  } else {
+    $("#open-filters").focus({ preventScroll: true });
+    if (isPhone()) $("#status").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function updateSummary(d) {
+  const p = profile();
+  const city = META.cities.find((c) => c.key === p.city)?.name || "";
+  const chip = document.querySelector(".chip.on");
+  const lead = chip ? `<b>${esc(chip.textContent)}</b> · ` : "";
+  $("#mobile-summary").innerHTML = `${lead}${money(p.budget)}/mo · within ${p.max_distance_km} km of ${esc(city)}` +
+    (p.safe_mode ? " · safe mode" : "");
+  const n = d && d.picks ? d.picks.length : 0;
+  $("#close-filters").textContent = n ? `Show ${n} result${n === 1 ? "" : "s"}` : "Show results";
+}
 
 function clearPersonaChip(el) {
   if (el.closest("#controls")) document.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
@@ -164,10 +194,12 @@ async function run() {
     $("#status").textContent = data.error;
     $("#picks").innerHTML = "";
     lastResult = null;
+    updateSummary(null);
     drawResults(null);
     return;
   }
   lastResult = data;
+  updateSummary(data);
   renderStatus(data);
   renderFunnel(data.funnel);
   renderPicks(data);
@@ -355,6 +387,7 @@ async function runSimilar() {
   out.innerHTML = `
     <div class="status">You picked <b>${esc(d.seed.city || "ZIP")} ${esc(d.seed.zip)}</b> (typical cost ${money(d.seed.cost)}/mo).
       These are the most similar places under ${money(+$("#sim-budget").value)}/mo.</div>
+    <p class="hint swipe-hint">Swipe the table sideways to compare every feature.</p>
     <div class="table-wrap"><table class="sim">
       <thead><tr><th>Place</th><th>Similarity</th><th>Est. cost</th>${dims.map((k) => `<th>${label(k)}</th>`).join("")}</tr></thead>
       <tbody>

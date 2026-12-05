@@ -154,3 +154,91 @@ table.sim tr.seed td { background: #fafbfc; }
 .prose { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 28px 20px; max-width: 820px; }
 .prose h3 { margin-bottom: 4px; }
 footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 20px; }
+
+/* ======================= Phones and small tablets ======================= */
+.mobile-bar, .drawer-head, .drawer-foot, .swipe-hint { display: none; }
+.icon-btn { border: 0; background: none; color: var(--ink); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; cursor: pointer; }
+.icon-btn:hover { background: var(--bg); }
+
+@media (max-width: 900px) {
+  :root { font-size: 15px; }
+  main { padding: 12px; }
+  .top { padding: 14px 14px 0; gap: 4px; }
+  h1 { font-size: 1.3rem; }
+  .sub { margin: 2px 0 8px; font-size: .9rem; }
+  .tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: 1 0 auto; white-space: nowrap; padding: 12px 10px; min-height: 44px; }
+
+  .layout { display: block; }
+
+  /* Sticky summary bar with the one button that opens the settings */
+  .mobile-bar {
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 10;
+    margin: -12px -12px 12px; padding: 10px 12px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .mb-summary { flex: 1; min-width: 0; font-size: .85rem; line-height: 1.35; color: var(--muted); }
+  .mb-summary b { color: var(--ink); }
+  .mobile-bar .primary { margin: 0; align-self: center; white-space: nowrap; min-height: 44px; }
+
+  /* Search settings: hidden until opened, then full screen */
+  #controls { display: none; }
+  body.drawer-open { overflow: hidden; }
+  body.drawer-open #controls {
+    display: block; position: fixed; inset: 0; z-index: 50;
+    max-height: none; border-radius: 0; border: 0; padding: 0 16px;
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .drawer-head {
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 2; background: var(--card);
+    padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 1.05rem;
+  }
+  .drawer-foot {
+    display: block; position: sticky; bottom: 0; background: var(--card);
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+  }
+  .drawer-foot .primary { width: 100%; margin: 0; min-height: 48px; font-size: 1rem; }
+
+  /* Touch-friendly controls; 16px text stops iOS zooming on focus */
+  select, input:not([type]), input[inputmode] { font-size: 16px; min-height: 44px; }
+  input[type=range] { height: 32px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+  .checks label, .toggle { min-height: 32px; }
+  .chip { padding: 9px 14px; font-size: .92rem; }
+  .weight { grid-template-columns: 1fr 112px 18px; padding: 6px 0; }
+  button.link { padding: 10px 0; }
+
+  /* Result cards */
+  .pick { grid-template-columns: 30px 1fr; gap: 10px; padding: 12px; }
+  .rank { width: 28px; height: 28px; font-size: .9rem; }
+  .town { font-size: 1rem; }
+  .score b { font-size: 1.3rem; }
+  .bar { max-width: none; }
+  .reasons { gap: 10px; }
+  .reasons li { grid-template-columns: 1fr 72px; gap: 2px 10px; }
+  .reasons li b { grid-column: 1 / -1; white-space: normal; }
+  .facts summary, .funnel summary { padding: 8px 0; }
+  .facts dl { grid-template-columns: 1fr auto; }
+  .facts dd { text-align: right; }
+
+  .map-card { padding: 6px; }
+  .legend { gap: 6px 12px; padding: 6px 4px 0; }
+  .legend .link { margin-left: 0; }
+  .tip { display: none !important; }   /* taps scroll to the card instead */
+
+  /* More like this */
+  .swipe-hint { display: block; margin: 0 0 6px; }
+  .panel.inline { padding: 12px; }
+  .row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .row .field { min-width: 0; }
+  .toggle.compact { align-self: flex-start; margin: 4px 0; }
+  .row .primary { align-self: stretch; min-height: 48px; }
+  table.sim th:first-child, table.sim td:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--card); min-width: 150px; box-shadow: 1px 0 0 var(--line);
+  }
+  table.sim tr.seed td:first-child { background: #fafbfc; }
+  .prose { padding: 4px 16px 16px; }
+  footer { padding: 16px 12px 24px; }
+}

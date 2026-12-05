@@ -2,9 +2,9 @@
 
 A Flask app that lets anyone try the project's recommender in a browser. You pick a budget, a city and the things you care about, and it returns the top 10 North Carolina neighborhoods, with a map and the reasons for each pick.
 
-## Run it
+## Run it locally
 
-From the project root (the folder that contains `data/`):
+From the project root:
 
 ```
 pip install -r recommender_app/requirements.txt
@@ -15,9 +15,35 @@ Then open **http://127.0.0.1:5000**. On Windows you can also double-click `run_a
 
 Start-up takes about 10 seconds, because the app loads the data and fits the percentiles and KMeans once.
 
+## Deploy on Render
+
+The project's `data/` folder is git-ignored, so the app ships its data as one SQLite database, `app_data/recommender.db` (2.2 MB, committed to git). Python reads SQLite natively, so no database server or extra package is needed. It has three tables:
+
+| Table | Contents |
+|---|---|
+| `places` | One row per NC tract/ZIP zone (5,466): the regression model's predicted cost and 90% interval, actual ACS cost, and the 38 columns the recommender reads |
+| `counties` | NC county outlines for the map |
+| `build_info` | When the database was built and from which files |
+
+`render.yaml` at the **repo root** describes the service: a Python web service on Render's Starter plan (the cheapest paid plan) with `rootDir: recommender_app`, started with gunicorn (1 worker, 4 threads), Python 3.13, and a `/healthz` health check. It uses about 190 MB of memory, well inside the plan's 512 MB.
+
+1. Commit and push `render.yaml` and the `recommender_app/` folder, including `app_data/recommender.db`, to GitHub.
+2. In Render: **New > Blueprint**, connect the GitHub repo, and apply. Render builds with `pip install -r requirements.txt` and starts the service.
+3. Open the `onrender.com` URL Render gives you.
+
+The Starter plan stays awake. On the free plan the service would sleep after 15 minutes without traffic and take up to a minute to wake.
+
+**After re-running the notebooks**, rebuild the database and commit it again:
+
+```
+python recommender_app/build_data.py
+```
+
+The script checks that the database gives exactly the same picks, scores and "more like this" matches as the full data before you commit it. When the database is missing, the app falls back to reading `data/processed/` directly.
+
 ## What it uses
 
-The app has no data or model of its own. It reads the files that `nc_housing_main.ipynb` writes to `data/processed/`:
+The app has no model of its own. Its data comes from the files that `nc_housing_main.ipynb` writes to `data/processed/` (packed into `app_data/recommender.db` by `build_data.py`):
 
 | File | Used for |
 |---|---|
@@ -41,8 +67,10 @@ The app's picks for the notebook's example profiles match the notebook output ex
 
 ```
 recommender_app/
-├── app.py              Flask routes: /, /api/meta, /api/recommend, /api/similar
+├── app.py              Flask routes: /, /healthz, /api/meta, /api/recommend, /api/similar
 ├── recommender.py      Recommender engine (from Recommender3.ipynb)
+├── build_data.py       Builds app_data/recommender.db from data/processed/ and checks it
+├── app_data/recommender.db   SQLite database used by the deployed app (commit this)
 ├── geo.py              Reads NC county outlines (no geopandas needed)
 ├── templates/index.html
 ├── static/app.js       Interface: controls, map, result cards
@@ -51,4 +79,4 @@ recommender_app/
 └── run_app.bat         Windows shortcut
 ```
 
-If the app lives somewhere other than inside the project folder, set `NC_PROJECT_DIR` to the project root before starting it.
+The Render service itself is defined in `render.yaml` at the repo root.
